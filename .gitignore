@@ -1,0 +1,8 @@
+﻿__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.db
+data/contact_inquiries.csv
+.env
+.streamlit/secrets.toml
