@@ -5,3 +5,10 @@ backgroundColor = "#F3F5F2"
 secondaryBackgroundColor = "#E6EBE4"
 textColor = "#1B2A22"
 font = "sans serif"
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = false
+
+[ui]
+hideTopBar = true

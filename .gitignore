@@ -6,3 +6,6 @@ venv/
 data/contact_inquiries.csv
 .env
 .streamlit/secrets.toml
+
+assets/farm_intro.mp4
+models/agrisense_crop_pipeline.joblib

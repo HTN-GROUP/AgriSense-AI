@@ -17,14 +17,23 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-st.set_page_config(page_title="AgriSense AI", page_icon=":material/agriculture:", layout="wide")
+st.set_page_config(
+    page_title="AgriSense AI",
+    page_icon=":material/agriculture:",
+    layout="wide",
+    initial_sidebar_state="auto",
+)
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data" / "raw" / "Crop_recommendation.csv"
 MODEL = ROOT / "models" / "agrisense_crop_pipeline.joblib"
 DB = ROOT / "data" / "agrisense_users.db"
 BG_IMAGE = ROOT / "agrisense_farm_background.jpg"
-BG_DATA_URI = ("data:image/jpeg;base64," + base64.b64encode(BG_IMAGE.read_bytes()).decode("ascii")) if BG_IMAGE.exists() else ""
+BG_DATA_URI = (
+    "data:image/jpeg;base64," + base64.b64encode(BG_IMAGE.read_bytes()).decode("ascii")
+    if BG_IMAGE.exists()
+    else ""
+)
 
 THEMES = {
     "Dark Neon": {
@@ -113,15 +122,58 @@ DEFAULTS = {f: m[5] for f, m in META.items()}
 PRESETS = {
     "Start from defaults": DEFAULTS,
     "Rice-like field": dict(N=85, P=48, K=41, temperature=23.5, humidity=82, ph=6.4, rainfall=235),
+    "Wheat (Punjab Rabi)": dict(N=110, P=55, K=45, temperature=17.5, humidity=55, ph=7.4, rainfall=75),
+    "Sugarcane (Canal belt)": dict(N=140, P=65, K=85, temperature=28.0, humidity=70, ph=7.1, rainfall=180),
     "Chickpea-like field": dict(N=40, P=68, K=80, temperature=18.8, humidity=17, ph=7.3, rainfall=80),
-    "Banana-like field": dict(N=100, P=82, K=50, temperature=27.3, humidity=80, ph=6.0, rainfall=105),
     "Cotton-like field": dict(N=118, P=46, K=20, temperature=24.5, humidity=79, ph=6.9, rainfall=82),
 }
-URDU = {"rice": "چاول", "maize": "مکئی", "chickpea": "چنا", "kidneybeans": "راجما", "pigeonpeas": "ارہر",
-        "mothbeans": "موٹھ", "mungbean": "مونگ", "blackgram": "ماش", "lentil": "مسور", "pomegranate": "انار",
-        "banana": "کیلا", "mango": "آم", "grapes": "انگور", "watermelon": "تربوز", "muskmelon": "خربوزہ",
-        "apple": "سیب", "orange": "مالٹا", "papaya": "پپیتا", "coconut": "ناریل", "cotton": "کپاس",
-        "jute": "پٹ سن", "coffee": "کافی"}
+
+URDU = {
+    "rice": "چاول", "maize": "مکئی", "chickpea": "چنا", "kidneybeans": "راجما", "pigeonpeas": "ارہر",
+    "mothbeans": "موٹھ", "mungbean": "مونگ", "blackgram": "ماش", "lentil": "مسور", "pomegranate": "انار",
+    "banana": "کیلا", "mango": "آم", "grapes": "انگور", "watermelon": "تربوز", "muskmelon": "خربوزہ",
+    "apple": "سیب", "orange": "مالٹا", "papaya": "پپیتا", "coconut": "ناریل", "cotton": "کپاس",
+    "jute": "پٹ سن", "coffee": "کافی",
+    "wheat": "گندم", "sugarcane": "گنا", "mustard": "سرسوں", "barley": "جَو", "millet": "باجرہ",
+    "sorghum": "جوار", "sunflower": "سورج مکھی", "potato": "آلو", "onion": "پیاز", "tomato": "ٹماٹر",
+    "dates": "کھجور", "kinnow": "کینو", "almonds": "بادام",
+}
+
+PAKISTAN_REGIONS = {
+    "All Pakistan": None,
+    "Punjab — Central & North (Lahore, Sheikhupura, Gujranwala)": [
+        "wheat", "rice", "maize", "sugarcane", "potato", "mustard", "kinnow", "orange", "mungbean", "lentil"
+    ],
+    "Punjab — South (Multan, Bahawalpur, Rahim Yar Khan)": [
+        "cotton", "wheat", "mango", "sugarcane", "sunflower", "maize", "millet", "dates"
+    ],
+    "Sindh (Hyderabad, Sukkur, Larkana, Mirpurkhas)": [
+        "rice", "wheat", "cotton", "sugarcane", "dates", "banana", "mango", "onion", "tomato"
+    ],
+    "KPK (Peshawar, Mardan, Swat, DI Khan)": [
+        "wheat", "maize", "sugarcane", "apple", "grapes", "potato", "tomato", "barley"
+    ],
+    "Balochistan (Quetta, Kalat, Turbat, Zhob)": [
+        "wheat", "apple", "dates", "grapes", "almonds", "barley", "onion", "pomegranate"
+    ],
+}
+
+# Reference envelopes for Pakistan-specific crops (used when augmenting training data)
+PAKISTAN_CROP_PROFILES = {
+    "wheat": (110, 55, 45, 17.5, 55.0, 7.3, 85.0),
+    "sugarcane": (145, 65, 90, 28.5, 72.0, 7.0, 195.0),
+    "mustard": (80, 45, 40, 19.0, 52.0, 7.1, 70.0),
+    "barley": (75, 40, 38, 16.5, 50.0, 7.5, 65.0),
+    "millet": (70, 35, 35, 30.0, 58.0, 7.2, 95.0),
+    "sorghum": (82, 42, 40, 29.0, 60.0, 7.1, 110.0),
+    "sunflower": (88, 50, 55, 24.0, 58.0, 7.0, 105.0),
+    "potato": (125, 75, 110, 18.0, 68.0, 6.2, 120.0),
+    "onion": (95, 52, 65, 22.5, 62.0, 6.8, 90.0),
+    "tomato": (105, 62, 75, 24.0, 66.0, 6.5, 130.0),
+    "dates": (65, 35, 95, 33.5, 42.0, 7.6, 55.0),
+    "kinnow": (95, 48, 60, 21.5, 64.0, 6.9, 135.0),
+    "almonds": (70, 38, 65, 16.0, 45.0, 7.4, 80.0),
+}
 
 
 def current_theme() -> dict[str, str]:
@@ -155,6 +207,19 @@ def inject_theme_css() -> None:
       --line: {t["line"]};
     }}
 
+    /* Hide Streamlit header, toolbar, deploy/GitHub icons & footer */
+    [data-testid="stHeader"],
+    [data-testid="stToolbar"],
+    [data-testid="stDecoration"],
+    [data-testid="stStatusWidget"],
+    .stAppDeployButton,
+    #MainMenu,
+    footer {{
+      display: none !important;
+      visibility: hidden !important;
+      height: 0 !important;
+    }}
+
     html, body, [class*="css"], .stApp, [data-testid="stAppViewContainer"] {{
       font-family: "DM Sans", sans-serif !important;
       color: var(--ink) !important;
@@ -162,9 +227,17 @@ def inject_theme_css() -> None:
     }}
     {bg_rule}
     [data-testid="stMain"] {{ background: transparent !important; }}
-    .block-container {{ max-width: 1480px; padding: 1.75rem 2.25rem 3.5rem; }}
+    .block-container {{ max-width: 1480px; padding: 1.0rem 2.0rem 3.0rem; }}
     h1, h2, h3, h4 {{ font-family: "Manrope", sans-serif !important; color: {t["heading"]} !important; letter-spacing: -.025em; }}
-    [data-testid="stHeader"] {{ background: transparent !important; backdrop-filter: blur(10px); }}
+
+    /* Top mobile-friendly navigation strip */
+    .agri-topnav-wrap {{
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 8px 10px;
+      margin-bottom: 16px;
+    }}
 
     /* Sidebar */
     [data-testid="stSidebar"] {{ background: {t["sidebar_bg"]} !important; border-right: 1px solid var(--line) !important; }}
@@ -205,7 +278,6 @@ def inject_theme_css() -> None:
       background: var(--input-bg) !important; color: var(--ink) !important; border-color: var(--accent-border) !important; border-radius: 12px !important;
     }}
 
-    /* Segmented control */
     [data-testid="stSegmentedControl"] button {{
       background: var(--input-bg) !important; color: var(--muted) !important; border: 1px solid var(--line) !important;
     }}
@@ -213,7 +285,6 @@ def inject_theme_css() -> None:
       background: var(--accent-soft) !important; color: var(--accent) !important; border-color: var(--accent) !important; font-weight: 800 !important;
     }}
 
-    /* File uploader */
     [data-testid="stFileUploader"] section, [data-testid="stFileUploaderDropzone"] {{
       background: var(--input-bg) !important; border: 1.5px dashed var(--accent-border) !important; border-radius: 16px !important;
     }}
@@ -222,9 +293,8 @@ def inject_theme_css() -> None:
       -webkit-text-fill-color: {t["primary_btn_text"]} !important; font-weight: 800 !important; border: none !important;
     }}
 
-    /* Buttons */
     .stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {{
-      border-radius: 12px !important; min-height: 2.9rem; font-weight: 800 !important;
+      border-radius: 12px !important; min-height: 2.7rem; font-weight: 800 !important;
       background: var(--surface-2) !important; color: var(--ink) !important; -webkit-text-fill-color: var(--ink) !important;
       border: 1px solid var(--accent-border) !important; opacity: 1 !important;
     }}
@@ -233,18 +303,16 @@ def inject_theme_css() -> None:
       -webkit-text-fill-color: {t["primary_btn_text"]} !important; border: none !important; box-shadow: {glow};
     }}
 
-    /* Alerts & Tables */
     [data-testid="stAlert"] {{
       background: {t["alert_bg"]} !important; border: 1px solid var(--accent-border) !important; border-radius: 14px !important;
     }}
     [data-testid="stAlert"] * {{ color: {t["alert_text"]} !important; -webkit-text-fill-color: {t["alert_text"]} !important; }}
     [data-testid="stDataFrame"], [data-testid="stTable"] {{ border: 1px solid var(--line) !important; border-radius: 14px !important; overflow: hidden; }}
 
-    /* Custom blocks */
     .agri-hero, .agri-chat-hero {{
-      min-height: 240px; display: flex; flex-direction: column; justify-content: center;
+      min-height: 220px; display: flex; flex-direction: column; justify-content: center;
       background: {t["overlay_grad"]}, url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2000&q=88") center/cover;
-      border: 1px solid var(--accent-border); border-radius: 22px; padding: 34px 38px; margin-bottom: 22px;
+      border: 1px solid var(--accent-border); border-radius: 22px; padding: 30px 36px; margin-bottom: 20px;
     }}
     .agri-hero h2, .agri-chat-hero h2 {{ color: #FFFFFF !important; }}
     .agri-hero p, .agri-chat-hero p {{ color: #EAF3E9 !important; }}
@@ -283,7 +351,10 @@ def inject_theme_css() -> None:
     .agri-goal-item span {{ color: var(--muted); font-size: .78rem; }}
     .urdu {{ font-family: "Noto Nastaliq Urdu", serif; font-size: 1.35rem; direction: rtl; color: var(--accent); }}
 
-    @media (max-width: 900px) {{ .agri-feature-grid {{ grid-template-columns: 1fr; }} }}
+    @media (max-width: 900px) {{
+      .agri-feature-grid {{ grid-template-columns: 1fr; }}
+      .block-container {{ padding: 0.75rem 0.9rem 2.5rem; }}
+    }}
     </style>
     """, unsafe_allow_html=True)
 
@@ -334,13 +405,19 @@ def login(email, pw):
 
 
 def save_prediction(values, res):
-    row = {"Date": datetime.now().strftime("%Y-%m-%d %H:%M"), "Crop": res["crop"].title(),
-           "Confidence": round(res["confidence"] * 100, 1), **values}
+    row = {
+        "Date": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "Crop": res["crop"].title(),
+        "Confidence": round(res["confidence"] * 100, 1),
+        **values,
+    }
     email = st.session_state.email
     if email:
         with con() as c:
-            c.execute("INSERT INTO predictions(email,created_at,crop,input_json,confidence) VALUES(?,?,?,?,?)",
-                      (email, row["Date"], res["crop"], json.dumps(values), res["confidence"] * 100))
+            c.execute(
+                "INSERT INTO predictions(email,created_at,crop,input_json,confidence) VALUES(?,?,?,?,?)",
+                (email, row["Date"], res["crop"], json.dumps(values), res["confidence"] * 100),
+            )
     else:
         st.session_state.guest_history.append(row)
 
@@ -349,102 +426,200 @@ def history() -> pd.DataFrame:
     if not st.session_state.email:
         return pd.DataFrame(st.session_state.guest_history)
     with con() as c:
-        rows = c.execute("SELECT created_at,crop,confidence,input_json FROM predictions WHERE email=? ORDER BY id DESC",
-                         (st.session_state.email,)).fetchall()
+        rows = c.execute(
+            "SELECT created_at,crop,confidence,input_json FROM predictions WHERE email=? ORDER BY id DESC",
+            (st.session_state.email,),
+        ).fetchall()
     return pd.DataFrame([{"Date": d, "Crop": cr.title(), "Confidence": cf, **json.loads(j)} for d, cr, cf, j in rows])
 
 
-# ---------------------------------------------------------------- model
+# ---------------------------------------------------------------- model + Pakistan crops
+def build_augmented_df(base_df: pd.DataFrame) -> pd.DataFrame:
+    rng = np.random.default_rng(42)
+    extra_rows = []
+    for crop, (n_m, p_m, k_m, t_m, h_m, ph_m, r_m) in PAKISTAN_CROP_PROFILES.items():
+        if crop in set(base_df["label"].str.lower()):
+            continue
+        for _ in range(100):
+            extra_rows.append({
+                "N": float(np.clip(rng.normal(n_m, 12), 0, 300)),
+                "P": float(np.clip(rng.normal(p_m, 8), 0, 300)),
+                "K": float(np.clip(rng.normal(k_m, 10), 0, 350)),
+                "temperature": float(np.clip(rng.normal(t_m, 2.5), -10, 60)),
+                "humidity": float(np.clip(rng.normal(h_m, 7.0), 0, 100)),
+                "ph": float(np.clip(rng.normal(ph_m, 0.35), 0, 14)),
+                "rainfall": float(np.clip(rng.normal(r_m, 22.0), 0, 1000)),
+                "label": crop,
+            })
+    if not extra_rows:
+        return base_df
+    return pd.concat([base_df, pd.DataFrame(extra_rows)], ignore_index=True)
+
+
 @st.cache_data
-def load_data():
+def load_data(include_pakistan: bool = True):
     if not DATA.exists():
         return None
     d = pd.read_csv(DATA)
-    return d if "label" in d.columns and set(F) <= set(d.columns) else None
+    if not ("label" in d.columns and set(F) <= set(d.columns)):
+        return None
+    d = d.copy()
+    d["label"] = d["label"].astype(str).str.strip().str.lower()
+    return build_augmented_df(d) if include_pakistan else d
 
 
 def new_pipe():
-    prep = ColumnTransformer([("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("sc", StandardScaler())]), F)])
-    return Pipeline([("prep", prep), ("model", RandomForestClassifier(n_estimators=300, class_weight="balanced", random_state=42, n_jobs=-1))])
+    prep = ColumnTransformer(
+        [("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("sc", StandardScaler())]), F)]
+    )
+    return Pipeline([
+        ("prep", prep),
+        ("model", RandomForestClassifier(n_estimators=300, class_weight="balanced", random_state=42, n_jobs=-1)),
+    ])
 
 
 @st.cache_resource
-def get_model():
-    d = load_data()
-    if MODEL.exists():
+def get_model(include_pakistan: bool = True):
+    d = load_data(include_pakistan=include_pakistan)
+    if not include_pakistan and MODEL.exists():
         try:
-            return joblib.load(MODEL)
+            m = joblib.load(MODEL)
+            if set(m.classes_) == set(d["label"].unique()):
+                return m
         except Exception:
             pass
     pipe = new_pipe().fit(d[F], d["label"])
-    MODEL.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(pipe, MODEL)
+    if not include_pakistan:
+        MODEL.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(pipe, MODEL)
     return pipe
 
 
 @st.cache_data
-def evaluate():
-    d = load_data()
-    xtr, xte, ytr, yte = train_test_split(d[F], d["label"], test_size=.2, random_state=42, stratify=d["label"])
+def evaluate(include_pakistan: bool = True):
+    d = load_data(include_pakistan=include_pakistan)
+    xtr, xte, ytr, yte = train_test_split(d[F], d["label"], test_size=0.2, random_state=42, stratify=d["label"])
     pipe = new_pipe().fit(xtr, ytr)
     pred = pipe.predict(xte)
     imp = pd.Series(pipe.named_steps["model"].feature_importances_, index=[META[f][0] for f in F]).sort_values(ascending=False)
     return dict(acc=accuracy_score(yte, pred), f1=f1_score(yte, pred, average="macro"), y=yte.values, pred=pred, imp=imp)
 
 
-def predict(values):
-    p = get_model().predict_proba(pd.DataFrame([{f: float(values[f]) for f in F}]))[0]
-    cls, order = get_model().classes_, np.argsort(p)[::-1]
-    return {"crop": str(cls[order[0]]), "confidence": float(p[order[0]]),
-            "top": [(str(cls[i]), float(p[i])) for i in order[:5]]}
+def region_allowed_crops(region: str) -> set[str] | None:
+    allowed = PAKISTAN_REGIONS.get(region)
+    return {c.lower() for c in allowed} if allowed else None
+
+
+def predict_ranked(values, region: str = "All Pakistan", include_pakistan: bool = True):
+    mdl = get_model(include_pakistan=include_pakistan)
+    probs = mdl.predict_proba(pd.DataFrame([{f: float(values[f]) for f in F}]))[0]
+    classes = [str(c).lower() for c in mdl.classes_]
+    allowed = region_allowed_crops(region)
+
+    rows = []
+    for crop, p in zip(classes, probs):
+        in_region = True if allowed is None else (crop in allowed)
+        # Slight priority boost for region-suited crops when ranking "Priority (Region + AI)"
+        priority_score = float(p) * (1.20 if (allowed is not None and in_region) else 1.0)
+        rows.append({
+            "crop": crop,
+            "prob": float(p),
+            "priority_score": priority_score,
+            "in_region": in_region,
+        })
+
+    ranked_all = sorted(rows, key=lambda r: (r["priority_score"], r["prob"]), reverse=True)
+    ranked_region = [r for r in ranked_all if r["in_region"]] if allowed is not None else ranked_all
+
+    top_item = ranked_region[0] if ranked_region else ranked_all[0]
+    return {
+        "crop": top_item["crop"],
+        "confidence": top_item["prob"],
+        "top": [(r["crop"], r["prob"]) for r in ranked_all[:5]],
+        "ranked_all": ranked_all,
+        "ranked_region": ranked_region,
+        "region": region,
+    }
 
 
 def run(values):
-    st.session_state.inputs, st.session_state.result = values, predict(values)
-    save_prediction(values, st.session_state.result)
+    region = st.session_state.get("region", "All Pakistan")
+    inc_pk = st.session_state.get("include_pakistan_crops", True)
+    res = predict_ranked(values, region=region, include_pakistan=inc_pk)
+    st.session_state.inputs, st.session_state.result = values, res
+    save_prediction(values, res)
 
 
 def match_label(res):
-    c, gap = res["confidence"], res["confidence"] - res["top"][1][1]
-    if c >= .8 and gap >= .4: return "Strong match", "success"
-    if c >= .5: return "Likely match", "info"
+    top = res["top"]
+    c = res["confidence"]
+    gap = c - (top[1][1] if len(top) > 1 else 0.0)
+    if c >= 0.8 and gap >= 0.4:
+        return "Strong match", "success"
+    if c >= 0.5:
+        return "Likely match", "info"
     return "Several crops fit about equally well", "warning"
 
 
 def field_vs_crop(values, crop):
-    g = load_data().query("label == @crop")[F]
+    d = load_data(include_pakistan=st.session_state.get("include_pakistan_crops", True))
+    g = d.query("label == @crop")[F]
+    if g.empty:
+        g = d[F]
     rows = []
     for f in F:
-        lo, hi = g[f].quantile(.1), g[f].quantile(.9)
+        lo, hi = g[f].quantile(0.1), g[f].quantile(0.9)
         v = values[f]
-        rows.append({"Measure": f"{META[f][0]} ({META[f][1]})", "Your value": round(v, 2),
-                     "Typical range": f"{lo:.1f} – {hi:.1f}",
-                     "Status": "Within range" if lo <= v <= hi else ("Below range" if v < lo else "Above range")})
+        rows.append({
+            "Measure": f"{META[f][0]} ({META[f][1]})",
+            "Your value": round(v, 2),
+            "Typical range": f"{lo:.1f} – {hi:.1f}",
+            "Status": "Within range" if lo <= v <= hi else ("Below range" if v < lo else "Above range"),
+        })
     return pd.DataFrame(rows)
 
 
 def range_warnings(values):
-    d = load_data()
-    return [f"{META[f][0]} of {values[f]:g} is outside the {d[f].min():g}–{d[f].max():g} seen in training data."
-            for f in F if not d[f].min() <= values[f] <= d[f].max()]
+    d = load_data(include_pakistan=st.session_state.get("include_pakistan_crops", True))
+    return [
+        f"{META[f][0]} of {values[f]:g} is outside the {d[f].min():g}–{d[f].max():g} seen in training data."
+        for f in F if not d[f].min() <= values[f] <= d[f].max()
+    ]
 
 
 def pdf_bytes(values, res):
     from reportlab.lib.pagesizes import A4
     from reportlab.pdfgen import canvas
-    out = io.BytesIO(); c = canvas.Canvas(out, pagesize=A4); w, h = A4
-    c.setFillColorRGB(.12, .36, .23); c.rect(0, h - 90, w, 90, fill=1, stroke=0)
-    c.setFillColorRGB(1, 1, 1); c.setFont("Helvetica-Bold", 20); c.drawString(48, h - 56, "AgriSense AI - Crop recommendation")
-    c.setFillColorRGB(.1, .1, .1); c.setFont("Helvetica-Bold", 16); c.drawString(48, h - 130, f"Recommended crop: {res['crop'].title()}")
-    c.setFont("Helvetica", 11); c.drawString(48, h - 150, f"Model confidence: {res['confidence']*100:.1f}%   |   {datetime.now():%d %b %Y, %H:%M}")
-    y = h - 190; c.setFont("Helvetica-Bold", 12); c.drawString(48, y, "Your field"); c.setFont("Helvetica", 11)
+
+    out = io.BytesIO()
+    c = canvas.Canvas(out, pagesize=A4)
+    w, h = A4
+    c.setFillColorRGB(0.12, 0.36, 0.23)
+    c.rect(0, h - 90, w, 90, fill=1, stroke=0)
+    c.setFillColorRGB(1, 1, 1)
+    c.setFont("Helvetica-Bold", 20)
+    c.drawString(48, h - 56, "AgriSense AI - Crop recommendation")
+    c.setFillColorRGB(0.1, 0.1, 0.1)
+    c.setFont("Helvetica-Bold", 16)
+    c.drawString(48, h - 130, f"Recommended crop: {res['crop'].title()}")
+    c.setFont("Helvetica", 11)
+    c.drawString(48, h - 150, f"Model confidence: {res['confidence']*100:.1f}% | Region: {res.get('region', 'All Pakistan')}")
+    y = h - 190
+    c.setFont("Helvetica-Bold", 12)
+    c.drawString(48, y, "Your field")
+    c.setFont("Helvetica", 11)
     for r in field_vs_crop(values, res["crop"]).itertuples(index=False):
-        y -= 18; c.drawString(56, y, f"{r[0]}: {r[1]}   (typical {r[2]}, {r[3].lower()})")
-    y -= 30; c.setFont("Helvetica-Bold", 12); c.drawString(48, y, "Other crops the model considered"); c.setFont("Helvetica", 11)
-    for name, p in res["top"][1:]:
-        y -= 18; c.drawString(56, y, f"{name.title()}: {p*100:.1f}%")
-    c.setFont("Helvetica-Oblique", 9); c.drawString(48, 40, "Educational decision support. Confirm with a soil laboratory and a local agronomist.")
-    c.save(); return out.getvalue()
+        y -= 18
+        c.drawString(56, y, f"{r[0]}: {r[1]}   (typical {r[2]}, {r[3].lower()})")
+    y -= 30
+    c.setFont("Helvetica-Bold", 12)
+    c.drawString(48, y, "Top-to-down priority crops")
+    c.setFont("Helvetica", 11)
+    for idx, item in enumerate(res.get("ranked_all", [])[:10], start=1):
+        y -= 18
+        c.drawString(56, y, f"{idx}. {item['crop'].title()}: {item['prob']*100:.1f}%")
+    c.save()
+    return out.getvalue()
 
 
 def extract(upload):
@@ -461,10 +636,15 @@ def extract(upload):
             text = pytesseract.image_to_string(Image.open(io.BytesIO(raw)))
     except Exception:
         return {}, "This file couldn't be read. Enter the values by hand below."
-    pats = {"N": r"(?:nitrogen|\bN)\s*[:=]?\s*(\d+(?:\.\d+)?)", "P": r"(?:phosphorus|\bP)\s*[:=]?\s*(\d+(?:\.\d+)?)",
-            "K": r"(?:potassium|\bK)\s*[:=]?\s*(\d+(?:\.\d+)?)", "temperature": r"temp(?:erature)?\s*[:=]?\s*(-?\d+(?:\.\d+)?)",
-            "humidity": r"humidity\s*[:=]?\s*(\d+(?:\.\d+)?)", "ph": r"pH\s*[:=]?\s*(\d+(?:\.\d+)?)",
-            "rainfall": r"rainfall\s*[:=]?\s*(\d+(?:\.\d+)?)"}
+    pats = {
+        "N": r"(?:nitrogen|\bN)\s*[:=]?\s*(\d+(?:\.\d+)?)",
+        "P": r"(?:phosphorus|\bP)\s*[:=]?\s*(\d+(?:\.\d+)?)",
+        "K": r"(?:potassium|\bK)\s*[:=]?\s*(\d+(?:\.\d+)?)",
+        "temperature": r"temp(?:erature)?\s*[:=]?\s*(-?\d+(?:\.\d+)?)",
+        "humidity": r"humidity\s*[:=]?\s*(\d+(?:\.\d+)?)",
+        "ph": r"pH\s*[:=]?\s*(\d+(?:\.\d+)?)",
+        "rainfall": r"rainfall\s*[:=]?\s*(\d+(?:\.\d+)?)",
+    }
     found = {k: float(m.group(1)) for k, p in pats.items() if (m := re.search(p, text, re.I))}
     return found, f"Found {len(found)} of 7 values. Check each one before predicting."
 
@@ -475,8 +655,9 @@ def bars(df, x, y, title, fmt=",.0f", height=None):
     ch = alt.Chart(df).mark_bar(color=t["chart_bar"], cornerRadiusEnd=3).encode(
         x=alt.X(x, title=title, axis=alt.Axis(grid=True, format=fmt, labelColor=t["chart_label"], titleColor=t["chart_title"])),
         y=alt.Y(y, sort="-x", title=None, axis=alt.Axis(labelColor=t["chart_label"])),
-        tooltip=[y, alt.Tooltip(x, format=fmt)])
-    return ch.configure_view(strokeOpacity=0).properties(height=height or max(120, 28 * len(df)))
+        tooltip=[y, alt.Tooltip(x, format=fmt)],
+    )
+    return ch.configure_view(strokeOpacity=0).properties(height=height or max(140, 26 * len(df)))
 
 
 def input_form(key, base, cta):
@@ -486,9 +667,49 @@ def input_form(key, base, cta):
         cols = st.columns(4)
         for i, f in enumerate(F):
             lab, unit, lo, hi, step, _ = META[f]
-            v[f] = cols[i % 4].number_input(f"{lab} ({unit})", lo, hi, float(min(max(base[f], lo), hi)), step, key=f"{key}_{f}_{sig}")
+            v[f] = cols[i % 4].number_input(
+                f"{lab} ({unit})", lo, hi, float(min(max(base[f], lo), hi)), step, key=f"{key}_{f}_{sig}"
+            )
         go = st.form_submit_button(cta, type="primary")
     return v, go
+
+
+def render_priority_table(res):
+    ranked = res.get("ranked_all", [])
+    if not ranked:
+        return
+    region = res.get("region", "All Pakistan")
+    only_region = st.toggle("Show only selected Pakistan region crops", value=(region != "All Pakistan"), key="prio_region_toggle")
+    min_prob = st.slider("Minimum model match (%)", 0.0, 50.0, 0.0, 0.5, key="prio_min_prob")
+
+    rows = []
+    priority_num = 1
+    for item in ranked:
+        pct = item["prob"] * 100.0
+        if only_region and not item["in_region"]:
+            continue
+        if pct < min_prob:
+            continue
+        crop_key = item["crop"]
+        rows.append({
+            "Priority": priority_num,
+            "Crop": crop_key.title() + (f" ({URDU[crop_key]})" if st.session_state.urdu and crop_key in URDU else ""),
+            "Match (%)": round(pct, 2),
+            "Area Fit": "Suitable for region" if item["in_region"] else "Outside selected region",
+        })
+        priority_num += 1
+
+    st.subheader(f"Top-to-down crop priority ({region})")
+    if not rows:
+        st.info("No crops match the current filter. Lower the minimum % or turn off region-only filter.")
+        return
+    df = pd.DataFrame(rows)
+    st.dataframe(
+        df,
+        hide_index=True,
+        use_container_width=True,
+        column_config={"Match (%)": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.1f%%")},
+    )
 
 
 def show_result(values, res):
@@ -498,29 +719,37 @@ def show_result(values, res):
     crop = res["crop"]
     label, kind = match_label(res)
     with st.container(border=True):
-        st.caption("Best match for your field")
+        st.caption(f"Best match for your field · {res.get('region', 'All Pakistan')}")
         st.markdown(f'<div class="crop">{crop.title()}</div>', unsafe_allow_html=True)
         if st.session_state.urdu and crop in URDU:
             st.markdown(f'<div class="urdu">{URDU[crop]}</div>', unsafe_allow_html=True)
-        getattr(st, kind)(f"**{label}.** The model gives {crop.title()} {res['confidence']*100:.0f}% of its probability. "
-                          "This is a model score, not a chance of success in the field.")
+        getattr(st, kind)(
+            f"**{label}.** The model gives {crop.title()} {res['confidence']*100:.1f}% of its probability. "
+            "This is a model score, not a chance of success in the field."
+        )
         for w in range_warnings(values):
             st.warning(w)
+
+    render_priority_table(res)
+
     a, b = st.columns([1, 1.25], gap="large")
     with a:
-        st.subheader("Other crops considered")
+        st.subheader("Top 5 crops chart")
         top = pd.DataFrame([(c.title(), p * 100) for c, p in res["top"]], columns=["Crop", "Probability (%)"])
-        st.altair_chart(bars(top, "Probability (%)", "Crop", "Probability (%)", ".0f"), use_container_width=True)
+        st.altair_chart(bars(top, "Probability (%)", "Crop", "Probability (%)", ".1f"), use_container_width=True)
     with b:
         st.subheader(f"Your field compared with typical {crop.title()} fields")
         st.dataframe(field_vs_crop(values, crop), hide_index=True, use_container_width=True)
         st.caption("Typical range = the middle 80% of training records for this crop.")
-    st.download_button("Download PDF report", pdf_bytes(values, res), "AgriSense_report.pdf", "application/pdf", icon=":material/download:")
+    st.download_button(
+        "Download PDF report", pdf_bytes(values, res), "AgriSense_report.pdf", "application/pdf", icon=":material/download:"
+    )
 
 
 # ---------------------------------------------------------------- pages
 def page_dashboard():
-    h, ev = history(), evaluate()
+    inc_pk = st.session_state.get("include_pakistan_crops", True)
+    h, ev = history(), evaluate(include_pakistan=inc_pk)
     t = current_theme()
     st.markdown(f"""
     <div class="agri-hero">
@@ -534,47 +763,19 @@ def page_dashboard():
     c[2].metric("Avg. model confidence", f"{h['Confidence'].mean():.1f}%" if len(h) else "—")
     c[3].metric("Model accuracy", f"{ev['acc']*100:.1f}%")
 
-    st.markdown('<div class="agri-section"><h3>Modern agriculture technology</h3><small>SMART FARMING / FIELD OPERATIONS</small></div>', unsafe_allow_html=True)
-    st.markdown("""
-    <div class="agri-feature-grid">
-      <article class="agri-feature">
-        <img src="https://images.unsplash.com/photo-1782852666003-e4aaedb6a29d?auto=format&fit=crop&w=900&q=85" alt="Agricultural tractor spraying a crop field">
-        <div class="agri-feature-body">
-          <div class="agri-feature-tag">01 / Field operations</div>
-          <h4>Precision crop spraying</h4>
-          <p>Modern boom sprayers help cover crop rows evenly. Correct calibration and local label directions remain essential.</p>
-        </div>
-      </article>
-      <article class="agri-feature">
-        <img src="https://images.unsplash.com/photo-1717992609715-c4fdae4faadf?auto=format&fit=crop&w=900&q=85" alt="Aerial view of tractor working in a field">
-        <div class="agri-feature-body">
-          <div class="agri-feature-tag">02 / Smart machinery</div>
-          <h4>Mechanised farming</h4>
-          <p>Tractors and field equipment support timely land preparation, planting and crop management operations.</p>
-        </div>
-      </article>
-      <article class="agri-feature">
-        <img src="https://images.unsplash.com/photo-1760635190909-14dda99fae73?auto=format&fit=crop&w=900&q=85" alt="Tractor and agricultural field at morning">
-        <div class="agri-feature-body">
-          <div class="agri-feature-tag">03 / Farm monitoring</div>
-          <h4>Field observation</h4>
-          <p>Regular field checks and soil-test records help farmers track crop conditions and make informed decisions.</p>
-        </div>
-      </article>
-    </div>
-    <div class="agri-info-strip">
-      <div style="font-size:22px;">📋</div>
-      <div><b>Soil report to crop recommendation</b><br>
-      <span>Upload a soil report, confirm the extracted NPK, pH and weather values, then run the model. Treat its output as educational decision support and confirm field decisions with a qualified local agriculture professional.</span></div>
-    </div>
-    """, unsafe_allow_html=True)
-
     left, right = st.columns([1.35, 1], gap="large")
     with left:
         st.markdown('<div class="agri-section"><h3>Latest field recommendation</h3><small>YOUR MOST RECENT RESULT</small></div>', unsafe_allow_html=True)
         if st.session_state.result:
             r = st.session_state.result
-            st.markdown(f'<div style="background:{t["surface"]};border:1px solid {t["accent_border"]};border-radius:18px;padding:22px 24px;"><div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:{t["accent"]};font-weight:800;">Best crop match</div><div class="agri-crop">{r["crop"].title()}</div><span class="agri-pill">{match_label(r)[0]} · {r["confidence"]*100:.1f}% model score</span><p style="margin:13px 0 0;color:{t["muted"]};font-size:.86rem;">Based on seven soil and weather measurements entered for your field.</p></div>', unsafe_allow_html=True)
+            st.markdown(
+                f'<div style="background:{t["surface"]};border:1px solid {t["accent_border"]};border-radius:18px;padding:22px 24px;">'
+                f'<div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:{t["accent"]};font-weight:800;">Best crop match</div>'
+                f'<div class="agri-crop">{r["crop"].title()}</div>'
+                f'<span class="agri-pill">{match_label(r)[0]} · {r["confidence"]*100:.1f}% model score</span>'
+                f'<p style="margin:13px 0 0;color:{t["muted"]};font-size:.86rem;">Region: {r.get("region", "All Pakistan")}</p></div>',
+                unsafe_allow_html=True,
+            )
             st.dataframe(field_vs_crop(st.session_state.inputs, r["crop"]), hide_index=True, use_container_width=True)
         else:
             with st.container(border=True):
@@ -590,20 +791,22 @@ def page_dashboard():
             with st.container(border=True):
                 st.markdown("**Track patterns across your fields**")
                 st.caption("Your crop distribution will appear here after your first analysis.")
-    st.markdown('<div class="agri-section"><h3>Recent activity</h3><small>LATEST SAVED ANALYSES</small></div>', unsafe_allow_html=True)
-    if len(h):
-        st.dataframe(h[["Date", "Crop", "Confidence"]].head(6), hide_index=True, use_container_width=True,
-                     column_config={"Confidence": st.column_config.NumberColumn(format="%.1f%%")})
-    else:
-        st.caption("No activity recorded yet.")
 
 
 def page_recommend():
     st.title("Crop recommendation")
-    st.caption("Enter measurements from your field. Not sure what to enter? Start from an example field.")
-    preset = st.selectbox("Starting point", list(PRESETS))
+    st.caption("Select Pakistan region, enter field readings, and view all suitable crops ranked top-to-down.")
+    c1, c2 = st.columns([1.2, 1])
+    with c1:
+        st.session_state.region = st.selectbox(
+            "Pakistan region / area",
+            list(PAKISTAN_REGIONS.keys()),
+            index=list(PAKISTAN_REGIONS.keys()).index(st.session_state.region),
+        )
+    with c2:
+        preset = st.selectbox("Starting point", list(PRESETS))
     base = {**DEFAULTS, **PRESETS[preset]} if preset != "Start from defaults" else st.session_state.inputs
-    v, go = input_form("rec", base, "Get recommendation")
+    v, go = input_form("rec", base, "Get priority crop ranking")
     if go:
         run(v)
     show_result(st.session_state.inputs, st.session_state.result)
@@ -611,7 +814,13 @@ def page_recommend():
 
 def page_report():
     st.title("Soil report")
-    st.caption("Upload a lab report (text, CSV, PDF or image). We read what we can, you confirm the values.")
+    st.caption("Upload a lab report (text, CSV, PDF or image). Confirm values and get priority-ranked crops.")
+    st.session_state.region = st.selectbox(
+        "Pakistan region / area",
+        list(PAKISTAN_REGIONS.keys()),
+        index=list(PAKISTAN_REGIONS.keys()).index(st.session_state.region),
+        key="report_region",
+    )
     up = st.file_uploader("Report file", type=["txt", "csv", "pdf", "png", "jpg", "jpeg"])
     base = dict(st.session_state.inputs)
     if up:
@@ -626,7 +835,7 @@ def page_report():
 
 def page_compare():
     st.title("Compare crops")
-    d = load_data()
+    d = load_data(include_pakistan=st.session_state.get("include_pakistan_crops", True))
     crops = sorted(d["label"].unique())
     sel = st.multiselect("Crops to compare (up to 6)", crops, default=crops[:3], max_selections=6)
     if not sel:
@@ -642,41 +851,28 @@ def page_compare():
 
 def page_model():
     st.title("Model insights")
-    ev = evaluate()
-    st.caption("Scores come from a model trained on 80% of the data and tested on the other 20%, so they are not inflated.")
+    inc_pk = st.session_state.get("include_pakistan_crops", True)
+    d, ev = load_data(include_pakistan=inc_pk), evaluate(include_pakistan=inc_pk)
     c = st.columns(3)
     c[0].metric("Accuracy", f"{ev['acc']*100:.1f}%")
     c[1].metric("Macro F1", f"{ev['f1']:.3f}")
-    c[2].metric("Crop classes", load_data()["label"].nunique())
-    a, b = st.columns([1, 1.4], gap="large")
-    with a:
-        st.subheader("What drives the recommendation")
-        imp = (ev["imp"] * 100).rename_axis("Measure").reset_index(name="Importance (%)")
-        st.altair_chart(bars(imp, "Importance (%)", "Measure", "Importance (%)", ".0f"), use_container_width=True)
-    with b:
-        st.subheader("Where the model confuses crops")
-        ct = pd.crosstab(ev["y"], ev["pred"]).stack().reset_index()
-        ct.columns = ["Actual", "Predicted", "Count"]
-        ct = ct[ct["Actual"] != ct["Predicted"]].query("Count > 0")
-        if ct.empty:
-            st.success("No mistakes on the test set.")
-        else:
-            st.dataframe(ct.sort_values("Count", ascending=False).head(10), hide_index=True, use_container_width=True)
-    st.subheader("Accuracy by crop")
+    c[2].metric("Crop classes", d["label"].nunique())
+    imp = (ev["imp"] * 100).rename_axis("Measure").reset_index(name="Importance (%)")
+    st.altair_chart(bars(imp, "Importance (%)", "Measure", "Importance (%)", ".0f"), use_container_width=True)
     rep = pd.DataFrame(classification_report(ev["y"], ev["pred"], output_dict=True, zero_division=0)).T.iloc[:-3]
-    st.dataframe(rep.round(2).rename(columns={"f1-score": "F1", "precision": "Precision", "recall": "Recall", "support": "Tests"}),
-                 use_container_width=True)
+    st.dataframe(rep.round(2), use_container_width=True)
 
 
 def page_data():
     st.title("Dataset")
-    d = load_data()
+    d = load_data(include_pakistan=st.session_state.get("include_pakistan_crops", True))
     c = st.columns(3)
-    c[0].metric("Rows", f"{len(d):,}"); c[1].metric("Crops", d["label"].nunique()); c[2].metric("Missing values", int(d.isna().sum().sum()))
+    c[0].metric("Rows", f"{len(d):,}")
+    c[1].metric("Crops", d["label"].nunique())
+    c[2].metric("Missing values", int(d.isna().sum().sum()))
     crop = st.selectbox("Filter by crop", ["All crops"] + sorted(d["label"].unique()))
     view = d if crop == "All crops" else d[d["label"] == crop]
     st.dataframe(view, hide_index=True, use_container_width=True)
-    st.download_button("Download this view (CSV)", view.to_csv(index=False).encode(), "AgriSense_dataset.csv", "text/csv")
 
 
 def page_history():
@@ -685,16 +881,15 @@ def page_history():
     if h.empty:
         st.info("Your recommendations will be listed here.")
         return
-    if not st.session_state.email:
-        st.caption("You're using a guest session. Create an account to keep history between visits.")
     st.dataframe(h, hide_index=True, use_container_width=True)
-    st.download_button("Download history (CSV)", h.to_csv(index=False).encode(), "AgriSense_history.csv", "text/csv")
 
 
-HELP = {"npk": "N, P and K are nitrogen, phosphorus and potassium, the three main plant nutrients. Take them from a soil lab report.",
-        "ph": "Soil pH measures acidity: below 7 is acidic, above 7 is alkaline, 7 is neutral. Most crops prefer 6 to 7.5.",
-        "confidence": "Confidence is the share of the model's probability on the top crop. It is not a chance of success.",
-        "rain": "Enter rainfall in millimetres for the growing season, as in the training data."}
+HELP = {
+    "npk": "N, P and K are nitrogen, phosphorus and potassium, the three main plant nutrients.",
+    "ph": "Soil pH measures acidity: below 7 is acidic, above 7 is alkaline, 7 is neutral.",
+    "confidence": "Confidence is the share of the model's probability on the crop.",
+    "rain": "Enter rainfall in millimetres for the growing season.",
+}
 
 
 def page_help():
@@ -703,33 +898,73 @@ def page_help():
     if q:
         ql = q.lower()
         hit = next((a for k, a in HELP.items() if k in ql or (k == "npk" and "nitrogen" in ql)), None)
-        st.info(hit or "I can explain NPK, pH, rainfall and confidence. For decisions about your own field, ask a local agronomist.")
-    st.subheader("About")
-    st.write("AgriSense AI suggests a suitable crop from seven soil and weather measurements, using a Random Forest "
-             "trained on a public crop-recommendation dataset. It is a learning tool, not a replacement for soil testing or local advice.")
-    st.dataframe(pd.DataFrame([{"Measure": m[0], "Unit": m[1], "Accepted range": f"{m[2]:g} – {m[3]:g}"} for m in META.values()]),
-                 hide_index=True, use_container_width=True)
+        st.info(hit or "I can explain NPK, pH, rainfall and confidence.")
     st.subheader("Send feedback")
     with st.form("contact"):
         msg = st.text_area("Message")
-        if st.form_submit_button("Save feedback"):
-            if msg.strip():
-                p = ROOT / "data" / "contact_inquiries.csv"
-                pd.DataFrame([{"Date": datetime.now().isoformat(timespec="seconds"), "Name": st.session_state.name,
-                               "Email": st.session_state.email, "Message": msg}]).to_csv(p, mode="a", header=not p.exists(), index=False)
-                st.success("Saved. Thank you.")
-            else:
-                st.error("Write a message first.")
+        if st.form_submit_button("Save feedback") and msg.strip():
+            p = ROOT / "data" / "contact_inquiries.csv"
+            pd.DataFrame([{
+                "Date": datetime.now().isoformat(timespec="seconds"),
+                "Name": st.session_state.name,
+                "Email": st.session_state.email,
+                "Message": msg,
+            }]).to_csv(p, mode="a", header=not p.exists(), index=False)
+            st.success("Saved. Thank you.")
+
+
+def agri_assistant_reply(question: str) -> str:
+    q = question.lower().strip()
+    if any(x in q for x in ["hello", "hi", "salam", "assalam"]):
+        return "Assalam-o-alaikum! Main AgriSense Assistant hoon. Soil readings, Pakistan crops aur priority ranking ke baare mein pooch sakte hain."
+    if any(x in q for x in ["npk", "nitrogen", "phosphorus", "potassium"]):
+        return "N, P aur K soil ke bunyadi nutrients hain. Sahi fertilizer dose ke liye local soil test aur agriculture expert ki raye lein."
+    if "ph" in q:
+        return "Soil pH 7 neutral hota hai; <7 acidic aur >7 alkaline."
+    return "Main AgriSense project ke crop recommendations, Pakistan areas aur soil reports mein madad kar sakta hoon."
+
+
+def page_chat():
+    st.markdown("""
+    <div class="agri-chat-hero">
+      <div class="agri-eyebrow">AGRI SENSE · FIELD KNOWLEDGE</div>
+      <h2>AI Farm Assistant</h2>
+      <p>Ask about soil readings, crop recommendations, reports and AgriSense features.</p>
+    </div>""", unsafe_allow_html=True)
+    if "agri_chat_history" not in st.session_state:
+        st.session_state.agri_chat_history = [
+            {"role": "assistant", "content": "Assalam-o-alaikum! Main AgriSense Assistant hoon."}
+        ]
+    for msg in st.session_state.agri_chat_history:
+        with st.chat_message(msg["role"], avatar="🌱" if msg["role"] == "assistant" else "👤"):
+            st.markdown(msg["content"])
+    prompt = st.chat_input("Apna farming ya AgriSense se related sawal likhein...")
+    if prompt:
+        st.session_state.agri_chat_history.append({"role": "user", "content": prompt})
+        st.session_state.agri_chat_history.append({"role": "assistant", "content": agri_assistant_reply(prompt)})
+        st.rerun()
 
 
 # ---------------------------------------------------------------- app shell
-for k, v in dict(logged_in=False, name="Guest", email="", inputs=DEFAULTS.copy(), result=None, urdu=False, guest_history=[], theme="Dark Neon").items():
+defaults_state = dict(
+    logged_in=False,
+    name="Guest",
+    email="",
+    inputs=DEFAULTS.copy(),
+    result=None,
+    urdu=False,
+    guest_history=[],
+    theme="Dark Neon",
+    region="All Pakistan",
+    include_pakistan_crops=True,
+)
+for k, v in defaults_state.items():
     st.session_state.setdefault(k, v)
 
 inject_theme_css()
 
-if load_data() is None:
-    st.error("Dataset not found. Place Crop_recommendation.csv in data/raw/ (it needs the 7 measures plus a 'label' column).")
+if load_data(include_pakistan=st.session_state.include_pakistan_crops) is None:
+    st.error("Dataset not found. Place Crop_recommendation.csv in data/raw/.")
     st.stop()
 
 if not st.session_state.logged_in:
@@ -739,27 +974,19 @@ if not st.session_state.logged_in:
         <section class="auth-visual">
           <div style="display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;font-size:1.1rem;"><span>🌱</span><span>AgriSense AI</span></div>
           <div>
-            <div class="auth-chip">Smart farming · Multi-Theme Telemetry</div>
+            <div class="auth-chip">Smart farming · Pakistan Crop Priority</div>
             <h1>Grow Smarter.<br>Farm Better.</h1>
-            <p>Turn soil and weather readings into clear crop insights. Explore field analysis, soil reports and model-powered recommendations in one place.</p>
-            <div class="auth-stat-row">
-              <div class="auth-stat"><b>7 inputs</b><span>Soil & weather</span></div>
-              <div class="auth-stat"><b>AI powered</b><span>Crop matching</span></div>
-              <div class="auth-stat"><b>3 themes</b><span>Light · Dark · Neon</span></div>
-            </div>
+            <p>Turn soil and weather readings into priority-ranked crop recommendations across Pakistan regions.</p>
           </div>
-        </section>
-        """, unsafe_allow_html=True)
+        </section>""", unsafe_allow_html=True)
     with right:
         with st.container(border=True):
             st.markdown('<div class="auth-kicker">WELCOME TO AGRISENSE</div>', unsafe_allow_html=True)
             st.subheader("Your farm, informed.")
-            st.markdown('<div class="auth-sub">Continue as a guest or sign in to save your crop analysis history.</div>', unsafe_allow_html=True)
             st.session_state.theme = st.segmented_control("Theme", list(THEMES.keys()), default=st.session_state.theme)
             if st.button("Continue as guest  →", type="primary", use_container_width=True):
                 st.session_state.logged_in = True
                 st.rerun()
-            st.caption("OR ACCESS YOUR ACCOUNT")
             mode = st.segmented_control("Account", ["Log in", "Create account"], default="Log in", label_visibility="collapsed")
             with st.form("auth"):
                 name = st.text_input("Full name", placeholder="Your full name") if mode == "Create account" else ""
@@ -778,91 +1005,51 @@ if not st.session_state.logged_in:
                 else:
                     st.session_state.update(logged_in=True, name=user[0], email=user[1])
                     st.rerun()
-            st.markdown('<div class="auth-note">🔒 Your account keeps your saved recommendations and analysis history available between visits.</div>', unsafe_allow_html=True)
     st.stop()
 
-
-def agri_assistant_reply(question: str) -> str:
-    q = question.lower().strip()
-    if any(x in q for x in ["hello", "hi", "salam", "assalam"]):
-        return "Assalam-o-alaikum! Main AgriSense Assistant hoon. Aap soil readings, crop recommendation, NPK, pH ya app ke features ke baare mein pooch sakte hain."
-    if any(x in q for x in ["npk", "nitrogen", "phosphorus", "potassium"]):
-        return "N, P aur K soil ke bunyadi nutrients hain. Sahi fertilizer dose ke liye local soil test aur agriculture expert ki recommendation follow karein."
-    if "ph" in q or "acid" in q or "alkaline" in q:
-        return "Soil pH mitti ki acidity ya alkalinity batata hai. 7 neutral, <7 acidic, >7 alkaline."
-    if any(x in q for x in ["recommend", "crop", "fasal", "which crop"]):
-        return "Recommend page par 7 soil/weather values dein aur model 22 crops mein se best match batayega."
-    return "Main AgriSense project ke crop recommendations, soil reports, NPK, pH aur model insights mein help kar sakta hoon."
-
-
-def page_chat():
-    st.markdown("""
-    <div class="agri-chat-hero">
-      <div class="agri-eyebrow">AGRI SENSE · FIELD KNOWLEDGE</div>
-      <h2>AI Farm Assistant</h2>
-      <p>Ask about soil readings, crop recommendations, reports and AgriSense features.</p>
-    </div>
-    """, unsafe_allow_html=True)
-    chat_col, side_col = st.columns([2.15, 1], gap="large")
-    with chat_col:
-        st.markdown('<div class="agri-chat-hint">🌿 You can ask in English, Urdu or Roman Urdu — e.g. “NPK ka kya matlab hai?”</div>', unsafe_allow_html=True)
-        if "agri_chat_history" not in st.session_state:
-            st.session_state.agri_chat_history = [
-                {"role": "assistant", "content": "Assalam-o-alaikum! Main AgriSense Assistant hoon."}
-            ]
-        for msg in st.session_state.agri_chat_history:
-            with st.chat_message(msg["role"], avatar="🌱" if msg["role"] == "assistant" else "👤"):
-                st.markdown(msg["content"])
-        prompt = st.chat_input("Apna farming ya AgriSense se related sawal likhein...")
-        if prompt:
-            st.session_state.agri_chat_history.append({"role": "user", "content": prompt})
-            st.session_state.agri_chat_history.append({"role": "assistant", "content": agri_assistant_reply(prompt)})
-            st.rerun()
-        if st.button("Clear conversation", key="clear_agri_chat"):
-            st.session_state.agri_chat_history = []
-            st.rerun()
-    with side_col:
-        st.markdown("""
-        <div class="agri-chat-side">
-          <h3>Farm Goals</h3>
-          <div class="agri-goal-item"><b>🌱 Understand your soil</b><span>Check NPK values and soil pH before selecting a crop.</span></div>
-          <div class="agri-goal-item"><b>💧 Plan water wisely</b><span>Review rainfall and humidity alongside crop needs.</span></div>
-          <div class="agri-goal-item"><b>📈 Improve decisions</b><span>Save recommendations and compare suitable crops.</span></div>
-        </div>
-        """, unsafe_allow_html=True)
-
-
-pages = [st.Page(page_dashboard, title="Dashboard", icon=":material/dashboard:", default=True),
-         st.Page(page_recommend, title="Recommend", icon=":material/eco:"),
-         st.Page(page_report, title="Soil report", icon=":material/description:"),
-         st.Page(page_compare, title="Compare crops", icon=":material/compare_arrows:"),
-         st.Page(page_model, title="Model insights", icon=":material/insights:"),
-         st.Page(page_data, title="Dataset", icon=":material/table:"),
-         st.Page(page_history, title="History", icon=":material/history:"),
-         st.Page(page_chat, title="AI Farm Assistant", icon=":material/smart_toy:"),
-         st.Page(page_help, title="Help", icon=":material/help:")]
+pages = [
+    st.Page(page_dashboard, title="Dashboard", icon=":material/dashboard:", default=True),
+    st.Page(page_recommend, title="Recommend", icon=":material/eco:"),
+    st.Page(page_report, title="Soil report", icon=":material/description:"),
+    st.Page(page_compare, title="Compare crops", icon=":material/compare_arrows:"),
+    st.Page(page_model, title="Model insights", icon=":material/insights:"),
+    st.Page(page_data, title="Dataset", icon=":material/table:"),
+    st.Page(page_history, title="History", icon=":material/history:"),
+    st.Page(page_chat, title="AI Farm Assistant", icon=":material/smart_toy:"),
+    st.Page(page_help, title="Help", icon=":material/help:"),
+]
 nav = st.navigation(pages)
+
 with st.sidebar:
     t = current_theme()
-    st.markdown(f"""
-    <div style="padding:4px 2px 14px;">
-      <div style="font-weight:800;color:{t["accent"]};font-size:1.1rem;">🌱 AgriSense AI</div>
-      <div style="font-size:.7rem;color:#CBE0D1;letter-spacing:.08em;">MULTI-THEME INTELLIGENCE</div>
-    </div>
-    <div class="agri-goal"><strong>Today's focus</strong>
-      <p style="color:#DCECE1;font-size:.78rem;margin:5px 0 0;">Complete a field analysis and review the crop match.</p>
-      <div class="agri-goal-track"><span></span></div>
-    </div>""", unsafe_allow_html=True)
+    st.markdown(
+        f'<div style="padding:4px 2px 14px;"><div style="font-weight:800;color:{t["accent"]};font-size:1.1rem;">🌱 AgriSense AI</div>'
+        f'<div style="font-size:.7rem;color:#CBE0D1;letter-spacing:.08em;">PAKISTAN CROP INTELLIGENCE</div></div>',
+        unsafe_allow_html=True,
+    )
     selected_theme = st.selectbox("Theme", list(THEMES.keys()), index=list(THEMES.keys()).index(st.session_state.theme))
     if selected_theme != st.session_state.theme:
         st.session_state.theme = selected_theme
         st.rerun()
-    st.caption(f"ACCOUNT · {st.session_state.name}")
+    st.session_state.include_pakistan_crops = st.toggle(
+        "Include Pakistan regional crops",
+        value=st.session_state.include_pakistan_crops,
+    )
     st.session_state.urdu = st.toggle("Crop names in Urdu", st.session_state.urdu)
+    st.caption(f"ACCOUNT · {st.session_state.name}")
     st.divider()
     if st.button("Log out", use_container_width=True):
         for k in ("logged_in", "result", "guest_history"):
             st.session_state.pop(k, None)
         st.rerun()
+
+# Always-visible top navigation strip (mobile-friendly while keeping desktop sidebar)
+st.markdown('<div class="agri-topnav-wrap">', unsafe_allow_html=True)
+top_cols = st.columns(len(pages))
+for col, pg in zip(top_cols, pages):
+    with col:
+        st.page_link(pg, use_container_width=True)
+st.markdown("</div>", unsafe_allow_html=True)
+
 nav.run()
 st.caption("Educational decision support. Confirm real farm decisions with soil testing and a local agronomist.")
