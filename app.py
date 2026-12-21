@@ -176,14 +176,29 @@ PAKISTAN_CROP_PROFILES = {
 }
 
 
-def current_theme() -> dict[str, str]:
+def get_safe_theme_name() -> str:
     name = st.session_state.get("theme", "Dark Neon")
-    return THEMES.get(name, THEMES["Dark Neon"])
+    if name not in THEMES:
+        name = "Dark Neon"
+        st.session_state.theme = name
+    return name
+
+
+def get_safe_region_name() -> str:
+    region = st.session_state.get("region", "All Pakistan")
+    if region not in PAKISTAN_REGIONS:
+        region = "All Pakistan"
+        st.session_state.region = region
+    return region
+
+
+def current_theme() -> dict[str, str]:
+    return THEMES[get_safe_theme_name()]
 
 
 def inject_theme_css() -> None:
     t = current_theme()
-    is_neon = st.session_state.get("theme", "Dark Neon") == "Dark Neon"
+    is_neon = get_safe_theme_name() == "Dark Neon"
     glow = "0 0 18px rgba(124, 255, 107, 0.28)" if is_neon else "0 8px 20px rgba(21, 61, 43, 0.14)"
     bg_rule = (
         f'.stApp, [data-testid="stAppViewContainer"] {{ background-image: {t["bg_tint"]}, url("{BG_DATA_URI}") !important; '
@@ -519,7 +534,6 @@ def predict_ranked(values, region: str = "All Pakistan", include_pakistan: bool 
     rows = []
     for crop, p in zip(classes, probs):
         in_region = True if allowed is None else (crop in allowed)
-        # Slight priority boost for region-suited crops when ranking "Priority (Region + AI)"
         priority_score = float(p) * (1.20 if (allowed is not None and in_region) else 1.0)
         rows.append({
             "crop": crop,
@@ -543,7 +557,7 @@ def predict_ranked(values, region: str = "All Pakistan", include_pakistan: bool 
 
 
 def run(values):
-    region = st.session_state.get("region", "All Pakistan")
+    region = get_safe_region_name()
     inc_pk = st.session_state.get("include_pakistan_crops", True)
     res = predict_ranked(values, region=region, include_pakistan=inc_pk)
     st.session_state.inputs, st.session_state.result = values, res
@@ -796,12 +810,15 @@ def page_dashboard():
 def page_recommend():
     st.title("Crop recommendation")
     st.caption("Select Pakistan region, enter field readings, and view all suitable crops ranked top-to-down.")
+    region_keys = list(PAKISTAN_REGIONS.keys())
+    safe_region = get_safe_region_name()
     c1, c2 = st.columns([1.2, 1])
     with c1:
         st.session_state.region = st.selectbox(
             "Pakistan region / area",
-            list(PAKISTAN_REGIONS.keys()),
-            index=list(PAKISTAN_REGIONS.keys()).index(st.session_state.region),
+            region_keys,
+            index=region_keys.index(safe_region),
+            key="rec_region_select",
         )
     with c2:
         preset = st.selectbox("Starting point", list(PRESETS))
@@ -815,11 +832,13 @@ def page_recommend():
 def page_report():
     st.title("Soil report")
     st.caption("Upload a lab report (text, CSV, PDF or image). Confirm values and get priority-ranked crops.")
+    region_keys = list(PAKISTAN_REGIONS.keys())
+    safe_region = get_safe_region_name()
     st.session_state.region = st.selectbox(
         "Pakistan region / area",
-        list(PAKISTAN_REGIONS.keys()),
-        index=list(PAKISTAN_REGIONS.keys()).index(st.session_state.region),
-        key="report_region",
+        region_keys,
+        index=region_keys.index(safe_region),
+        key="report_region_select",
     )
     up = st.file_uploader("Report file", type=["txt", "csv", "pdf", "png", "jpg", "jpeg"])
     base = dict(st.session_state.inputs)
@@ -983,7 +1002,9 @@ if not st.session_state.logged_in:
         with st.container(border=True):
             st.markdown('<div class="auth-kicker">WELCOME TO AGRISENSE</div>', unsafe_allow_html=True)
             st.subheader("Your farm, informed.")
-            st.session_state.theme = st.segmented_control("Theme", list(THEMES.keys()), default=st.session_state.theme)
+            theme_keys = list(THEMES.keys())
+            safe_theme = get_safe_theme_name()
+            st.session_state.theme = st.segmented_control("Theme", theme_keys, default=safe_theme)
             if st.button("Continue as guest  →", type="primary", use_container_width=True):
                 st.session_state.logged_in = True
                 st.rerun()
@@ -1022,12 +1043,19 @@ nav = st.navigation(pages)
 
 with st.sidebar:
     t = current_theme()
+    theme_keys = list(THEMES.keys())
+    safe_theme = get_safe_theme_name()
     st.markdown(
         f'<div style="padding:4px 2px 14px;"><div style="font-weight:800;color:{t["accent"]};font-size:1.1rem;">🌱 AgriSense AI</div>'
         f'<div style="font-size:.7rem;color:#CBE0D1;letter-spacing:.08em;">PAKISTAN CROP INTELLIGENCE</div></div>',
         unsafe_allow_html=True,
     )
-    selected_theme = st.selectbox("Theme", list(THEMES.keys()), index=list(THEMES.keys()).index(st.session_state.theme))
+    selected_theme = st.selectbox(
+        "Theme",
+        theme_keys,
+        index=theme_keys.index(safe_theme),
+        key="sidebar_theme_select",
+    )
     if selected_theme != st.session_state.theme:
         st.session_state.theme = selected_theme
         st.rerun()
