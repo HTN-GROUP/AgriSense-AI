@@ -247,16 +247,49 @@ def inject_theme_css() -> None:
 
     /* Top mobile-friendly navigation strip */
     .agri-topnav-wrap {{
-      background: var(--surface);
-      border: 1px solid var(--line);
+      background: var(--surface) !important;
+      border: 1px solid var(--accent-border) !important;
       border-radius: 16px;
-      padding: 8px 10px;
-      margin-bottom: 16px;
+      padding: 10px 12px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }}
+    .agri-topnav-wrap [data-testid="stPageLink-NavLink"],
+    .agri-topnav-wrap a {{
+      background: var(--surface-2) !important;
+      color: var(--ink) !important;
+      -webkit-text-fill-color: var(--ink) !important;
+      border: 1px solid var(--accent-border) !important;
+      border-radius: 11px !important;
+      padding: 8px 12px !important;
+      font-weight: 700 !important;
+      white-space: nowrap !important;
+      opacity: 1 !important;
+    }}
+    .agri-topnav-wrap a:hover {{
+      background: var(--accent-soft) !important;
+      color: var(--accent) !important;
+      -webkit-text-fill-color: var(--accent) !important;
+      border-color: var(--accent) !important;
+    }}
+    .agri-topnav-wrap a[aria-current="page"] {{
+      background: var(--accent) !important;
+      color: #07120A !important;
+      -webkit-text-fill-color: #07120A !important;
+      border-color: var(--accent) !important;
+      font-weight: 800 !important;
     }}
 
     /* Sidebar */
     [data-testid="stSidebar"] {{ background: {t["sidebar_bg"]} !important; border-right: 1px solid var(--line) !important; }}
     [data-testid="stSidebar"] *, [data-testid="stSidebar"] p, [data-testid="stSidebar"] span, [data-testid="stSidebar"] label {{ color: #F2F8F3 !important; }}
+    [data-testid="stSidebar"] [data-baseweb="select"] > div,
+    [data-testid="stSidebar"] [data-baseweb="select"] span {{
+      background: #101D15 !important;
+      color: #F2F8F3 !important;
+      -webkit-text-fill-color: #F2F8F3 !important;
+      opacity: 1 !important;
+    }}
     [data-testid="stSidebarNav"] a {{ border-radius: 12px; margin: 3px 8px; color: #D5E4DA !important; font-weight: 600; }}
     [data-testid="stSidebarNav"] a[aria-current="page"] {{
       background: rgba(124, 255, 107, 0.18) !important;
@@ -1071,11 +1104,11 @@ with st.sidebar:
             st.session_state.pop(k, None)
         st.rerun()
 
-# Always-visible top navigation strip (mobile-friendly while keeping desktop sidebar)
+# Always-visible top navigation strip (3-column grid avoids cramped mobile links)
 st.markdown('<div class="agri-topnav-wrap">', unsafe_allow_html=True)
-top_cols = st.columns(len(pages))
-for col, pg in zip(top_cols, pages):
-    with col:
+nav_cols = st.columns(3)
+for idx, pg in enumerate(pages):
+    with nav_cols[idx % 3]:
         st.page_link(pg, use_container_width=True)
 st.markdown("</div>", unsafe_allow_html=True)
 
