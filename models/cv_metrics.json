@@ -1,0 +1,22 @@
+{
+  "rows": 4150,
+  "classes": 35,
+  "train_rows": 3320,
+  "test_rows": 830,
+  "baseline_test_accuracy": 0.0361,
+  "baseline_test_macro_f1": 0.002,
+  "cv_folds": 5,
+  "grid_combinations": 8,
+  "total_fits": 40,
+  "best_params": {
+    "model__max_depth": null,
+    "model__min_samples_split": 2,
+    "model__n_estimators": 300
+  },
+  "best_cv_macro_f1": 0.9075,
+  "test_accuracy": 0.8952,
+  "test_macro_f1": 0.912,
+  "cv_minus_test_f1_gap": -0.0044,
+  "reload_check_prediction": "kinnow",
+  "reload_check_max_proba": 0.6233
+}
