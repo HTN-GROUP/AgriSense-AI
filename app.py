@@ -39,18 +39,18 @@ THEMES = {
     "Dark Neon": {
         "bg": "#0B120E",
         "surface": "#121D16",
-        "surface_2": "#18271D",
+        "surface_2": "#1A2B20",
         "input_bg": "#0A110D",
         "sidebar_bg": "linear-gradient(180deg, #0D1812 0%, #09110D 100%)",
         "accent": "#7CFF6B",
         "accent_soft": "rgba(124, 255, 107, 0.16)",
-        "accent_border": "rgba(124, 255, 107, 0.42)",
+        "accent_border": "rgba(124, 255, 107, 0.45)",
         "primary_btn": "linear-gradient(110deg, #1E6B38, #7CFF6B)",
         "primary_btn_text": "#07120A",
         "heading": "#FFFFFF",
         "ink": "#F2F8F3",
         "muted": "#A9BEB0",
-        "line": "rgba(124, 255, 107, 0.22)",
+        "line": "rgba(124, 255, 107, 0.24)",
         "alert_bg": "#122619",
         "alert_text": "#E7F9EC",
         "overlay_grad": "linear-gradient(90deg, rgba(7, 15, 10, 0.94) 0%, rgba(14, 34, 21, 0.78) 60%, rgba(124, 255, 107, 0.14) 100%)",
@@ -62,18 +62,18 @@ THEMES = {
     "Light": {
         "bg": "#F5F6EF",
         "surface": "#FFFFFF",
-        "surface_2": "#EAF1E8",
+        "surface_2": "#E4EFE7",
         "input_bg": "#FFFFFF",
         "sidebar_bg": "linear-gradient(180deg, #123D2B 0%, #1B553A 100%)",
         "accent": "#2E7D4B",
         "accent_soft": "#E4F1E8",
-        "accent_border": "#88B999",
+        "accent_border": "#6FA884",
         "primary_btn": "linear-gradient(110deg, #153D2B, #367A50)",
         "primary_btn_text": "#FFFFFF",
         "heading": "#153D2B",
-        "ink": "#223328",
-        "muted": "#5B6E61",
-        "line": "#DCE6DB",
+        "ink": "#19291F",
+        "muted": "#4F6356",
+        "line": "#C8D9CD",
         "alert_bg": "#E9F4EC",
         "alert_text": "#153D2B",
         "overlay_grad": "linear-gradient(90deg, rgba(11,43,28,.93) 0%, rgba(21,61,43,.76) 56%, rgba(21,61,43,.24) 100%)",
@@ -85,18 +85,18 @@ THEMES = {
     "Dark": {
         "bg": "#0E1411",
         "surface": "#16201A",
-        "surface_2": "#1F2C24",
+        "surface_2": "#213027",
         "input_bg": "#0C120E",
         "sidebar_bg": "linear-gradient(180deg, #101914 0%, #0B110E 100%)",
         "accent": "#4ADE80",
         "accent_soft": "rgba(74, 222, 128, 0.14)",
-        "accent_border": "rgba(74, 222, 128, 0.36)",
+        "accent_border": "rgba(74, 222, 128, 0.40)",
         "primary_btn": "linear-gradient(110deg, #166534, #4ADE80)",
         "primary_btn_text": "#07130B",
         "heading": "#F3F7F4",
-        "ink": "#E6EFE8",
+        "ink": "#ECF5EE",
         "muted": "#9EB0A4",
-        "line": "rgba(255, 255, 255, 0.12)",
+        "line": "rgba(255, 255, 255, 0.15)",
         "alert_bg": "#15251B",
         "alert_text": "#DCFCE7",
         "overlay_grad": "linear-gradient(90deg, rgba(10,16,12,.94) 0%, rgba(20,34,25,.78) 60%, rgba(74,222,128,.10) 100%)",
@@ -200,6 +200,7 @@ def inject_theme_css() -> None:
     t = current_theme()
     is_neon = get_safe_theme_name() == "Dark Neon"
     glow = "0 0 18px rgba(124, 255, 107, 0.28)" if is_neon else "0 8px 20px rgba(21, 61, 43, 0.14)"
+    active_fg = "#07120A" if get_safe_theme_name() != "Light" else "#FFFFFF"
     bg_rule = (
         f'.stApp, [data-testid="stAppViewContainer"] {{ background-image: {t["bg_tint"]}, url("{BG_DATA_URI}") !important; '
         f'background-size: cover !important; background-position: center !important; background-attachment: fixed !important; }}'
@@ -245,39 +246,49 @@ def inject_theme_css() -> None:
     .block-container {{ max-width: 1480px; padding: 1.0rem 2.0rem 3.0rem; }}
     h1, h2, h3, h4 {{ font-family: "Manrope", sans-serif !important; color: {t["heading"]} !important; letter-spacing: -.025em; }}
 
-    /* Top mobile-friendly navigation strip */
-    .agri-topnav-wrap {{
+    /* Top navigation strip (Streamlit container key) */
+    .st-key-agri_topnav {{
       background: var(--surface) !important;
       border: 1px solid var(--accent-border) !important;
-      border-radius: 16px;
-      padding: 10px 12px;
-      margin-bottom: 18px;
-      overflow-x: auto;
+      border-radius: 16px !important;
+      padding: 10px 12px !important;
+      margin-bottom: 18px !important;
     }}
-    .agri-topnav-wrap [data-testid="stPageLink-NavLink"],
-    .agri-topnav-wrap a {{
+    .st-key-agri_topnav [data-testid="stPageLink-NavLink"],
+    .st-key-agri_topnav a {{
       background: var(--surface-2) !important;
       color: var(--ink) !important;
-      -webkit-text-fill-color: var(--ink) !important;
       border: 1px solid var(--accent-border) !important;
       border-radius: 11px !important;
-      padding: 8px 12px !important;
+      padding: 9px 12px !important;
       font-weight: 700 !important;
-      white-space: nowrap !important;
+      text-decoration: none !important;
       opacity: 1 !important;
     }}
-    .agri-topnav-wrap a:hover {{
+    .st-key-agri_topnav a *,
+    .st-key-agri_topnav [data-testid="stPageLink-NavLink"] * {{
+      color: var(--ink) !important;
+      -webkit-text-fill-color: var(--ink) !important;
+      opacity: 1 !important;
+    }}
+    .st-key-agri_topnav a:hover {{
       background: var(--accent-soft) !important;
-      color: var(--accent) !important;
-      -webkit-text-fill-color: var(--accent) !important;
       border-color: var(--accent) !important;
     }}
-    .agri-topnav-wrap a[aria-current="page"] {{
+    .st-key-agri_topnav a:hover * {{
+      color: var(--accent) !important;
+      -webkit-text-fill-color: var(--accent) !important;
+    }}
+    .st-key-agri_topnav a[aria-current="page"] {{
       background: var(--accent) !important;
-      color: #07120A !important;
-      -webkit-text-fill-color: #07120A !important;
       border-color: var(--accent) !important;
       font-weight: 800 !important;
+    }}
+    .st-key-agri_topnav a[aria-current="page"],
+    .st-key-agri_topnav a[aria-current="page"] * {{
+      color: {active_fg} !important;
+      -webkit-text-fill-color: {active_fg} !important;
+      opacity: 1 !important;
     }}
 
     /* Sidebar */
@@ -367,18 +378,9 @@ def inject_theme_css() -> None:
     .agri-eyebrow, .auth-kicker {{ color: var(--accent) !important; font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 800; margin-bottom: 10px; }}
     .agri-section {{ display: flex; align-items: center; justify-content: space-between; margin: 22px 0 12px; }}
     .agri-section small {{ color: var(--accent); font-size: .7rem; letter-spacing: .1em; font-weight: 800; }}
-    .agri-feature-grid {{ display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; margin: 12px 0 20px; }}
-    .agri-feature {{ background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }}
-    .agri-feature img {{ width: 100%; height: 168px; object-fit: cover; display: block; }}
-    .agri-feature-body {{ padding: 16px 18px; }}
-    .agri-feature-tag {{ color: var(--accent); font-size: .68rem; text-transform: uppercase; font-weight: 800; }}
-    .agri-feature p {{ color: var(--muted); font-size: .84rem; margin: 6px 0 0; }}
-    .agri-info-strip {{ display: flex; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin-bottom: 18px; color: var(--muted); }}
     .agri-crop, .crop {{ font-family: "Manrope", sans-serif; font-size: 2.2rem; font-weight: 800; color: var(--accent); margin: 4px 0 8px; }}
     .agri-pill {{ display: inline-block; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); border-radius: 999px; padding: 5px 12px; font-size: .76rem; font-weight: 800; }}
-    .agri-goal {{ background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); border-radius: 14px; padding: 13px; margin: 10px 0 14px; }}
-    .agri-goal-track {{ height: 6px; background: rgba(255,255,255,0.16); border-radius: 20px; overflow: hidden; margin-top: 8px; }}
-    .agri-goal-track span {{ display: block; width: 42%; height: 100%; background: var(--accent); box-shadow: {glow}; }}
+    .urdu {{ font-family: "Noto Nastaliq Urdu", serif; font-size: 1.35rem; direction: rtl; color: var(--accent); }}
 
     .auth-visual {{
       min-height: 600px; border-radius: 24px; padding: 36px; display: flex; flex-direction: column; justify-content: space-between;
@@ -387,20 +389,8 @@ def inject_theme_css() -> None:
       border: 1px solid var(--accent-border);
     }}
     .auth-chip {{ display: inline-flex; padding: 6px 12px; border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: 99px; color: var(--accent); font-size: .72rem; font-weight: 800; margin-bottom: 12px; }}
-    .auth-stat-row {{ display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }}
-    .auth-stat {{ background: rgba(10,18,13,.82); border: 1px solid var(--accent-border); border-radius: 13px; padding: 12px 14px; min-width: 118px; color: #fff; }}
-    .auth-stat b {{ display: block; color: var(--accent); }}
-    .auth-sub {{ color: var(--muted); font-size: .9rem; margin-bottom: 16px; }}
-    .auth-note {{ background: var(--input-bg); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; color: var(--muted); font-size: .78rem; margin-top: 14px; }}
-    .agri-chat-hint {{ background: var(--surface); border: 1px solid var(--line); padding: 12px 15px; border-radius: 13px; color: var(--accent); margin-bottom: 14px; }}
-    .agri-chat-side {{ background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }}
-    .agri-goal-item {{ background: var(--input-bg); border: 1px solid var(--line); border-radius: 13px; padding: 12px; margin: 9px 0; }}
-    .agri-goal-item b {{ color: var(--accent); display: block; font-size: .85rem; }}
-    .agri-goal-item span {{ color: var(--muted); font-size: .78rem; }}
-    .urdu {{ font-family: "Noto Nastaliq Urdu", serif; font-size: 1.35rem; direction: rtl; color: var(--accent); }}
 
     @media (max-width: 900px) {{
-      .agri-feature-grid {{ grid-template-columns: 1fr; }}
       .block-container {{ padding: 0.75rem 0.9rem 2.5rem; }}
     }}
     </style>
@@ -1104,13 +1094,12 @@ with st.sidebar:
             st.session_state.pop(k, None)
         st.rerun()
 
-# Always-visible top navigation strip (3-column grid avoids cramped mobile links)
-st.markdown('<div class="agri-topnav-wrap">', unsafe_allow_html=True)
-nav_cols = st.columns(3)
-for idx, pg in enumerate(pages):
-    with nav_cols[idx % 3]:
-        st.page_link(pg, use_container_width=True)
-st.markdown("</div>", unsafe_allow_html=True)
+# Clean Streamlit top navigation strip (no raw unclosed HTML wrapper)
+with st.container(key="agri_topnav"):
+    nav_cols = st.columns(3)
+    for idx, pg in enumerate(pages):
+        with nav_cols[idx % 3]:
+            st.page_link(pg, use_container_width=True)
 
 nav.run()
 st.caption("Educational decision support. Confirm real farm decisions with soil testing and a local agronomist.")
