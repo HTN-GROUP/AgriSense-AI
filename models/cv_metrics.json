@@ -1,0 +1,23 @@
+{
+  "rows": 3500,
+  "classes": 35,
+  "train_rows": 2800,
+  "test_rows": 700,
+  "baseline_test_accuracy": 0.0286,
+  "baseline_test_macro_f1": 0.0016,
+  "cv_folds": 5,
+  "grid_combinations": 8,
+  "total_fits": 40,
+  "best_params": {
+    "model__max_depth": 20,
+    "model__min_samples_split": 5,
+    "model__n_estimators": 150
+  },
+  "best_cv_macro_f1": 0.9001,
+  "test_accuracy": 0.9186,
+  "test_macro_f1": 0.9163,
+  "cv_minus_test_f1_gap": -0.0161,
+  "reload_check_prediction": "dates",
+  "reload_check_max_proba": 0.9672,
+  "confusion_matrix_file": "confusion_matrix.csv"
+}
