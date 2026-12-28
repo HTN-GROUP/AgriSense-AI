@@ -9,3 +9,5 @@ data/contact_inquiries.csv
 
 assets/farm_intro.mp4
 models/agrisense_crop_pipeline.joblib
+
+data/prediction_history.csv
